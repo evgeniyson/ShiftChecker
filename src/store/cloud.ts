@@ -6,7 +6,7 @@
  * Раскладка: data/users/<id>/settings, …/received, …/m-YYYY-MM (дни месяца).
  */
 import { useSyncExternalStore } from 'react';
-import { defaultSettings, normalizeState } from '../lib/defaults';
+import { STATE_VERSION, defaultSettings, normalizeState } from '../lib/defaults';
 import type { AppState, DateKey, DayEntry } from '../lib/types';
 import { store } from './store';
 
@@ -45,7 +45,7 @@ function splitDays(days: Record<DateKey, DayEntry>): Record<string, Record<DateK
 }
 
 function bodyFor(docId: string, s: AppState): Record<string, unknown> {
-  if (docId === 'settings') return { settings: s.settings };
+  if (docId === 'settings') return { settings: s.settings, version: STATE_VERSION };
   if (docId === 'received') return { received: s.received };
   return { days: splitDays(s.days)[docId] ?? {} };
 }
@@ -170,11 +170,13 @@ export async function startCloud(): Promise<void> {
         const src = dirty.has(m) || inflight.has(m) ? localMonths[m] : docs[m]?.days ?? (docs[m] ? {} : localMonths[m]);
         Object.assign(days, src ?? {});
       }
-      const settings =
-        dirty.has('settings') || !docs.settings?.settings ? local.settings : docs.settings.settings;
+      const useLocalSettings = dirty.has('settings') || !docs.settings?.settings;
+      const settings = useLocalSettings ? local.settings : docs.settings.settings;
+      // настройки из облака, сохранённые старой версией, проходят ту же миграцию
+      const version = useLocalSettings ? STATE_VERSION : Number(docs.settings.version ?? 1);
       const received =
         dirty.has('received') || !docs.received?.received ? local.received : docs.received.received;
-      const merged = normalizeState({ version: 1, settings, days, received });
+      const merged = normalizeState({ version, settings, days, received });
       if (JSON.stringify(merged) !== JSON.stringify(local)) store.applyRemote(merged);
       if (dirty.size) scheduleFlush();
       else if (!inflight.size) setStatus('synced');

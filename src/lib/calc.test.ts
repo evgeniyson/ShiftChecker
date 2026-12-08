@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calcDay, earnedFraction, sumRange } from './calc';
 import { addDays, monthGrid, overlapNight, spanMin } from './date';
-import { defaultState } from './defaults';
+import { defaultState, normalizeState } from './defaults';
 import { applyPattern } from './patterns';
 import { adjustPayDate, payoutsBetween, payoutsInMonth } from './payroll';
 import type { AppState } from './types';
@@ -88,6 +88,43 @@ describe('выплаты', () => {
     expect(dec[0].periodFrom).toBe('2026-11-16');
     const adv = sumRange(s, '2026-12-01', '2026-12-15', now);
     expect(dec[1].gross).toBe(adv.gross);
+  });
+  it('схема по умолчанию: 20-го за 1–15, 5-го следующего месяца за 16–конец', () => {
+    const s = state();
+    s.settings.payroll.weekendShift = 'none';
+    s.days = applyPattern({}, { steps: ['d'], from: '2026-11-01', to: '2027-01-31', overwrite: true, markOff: false });
+    const now = new Date(2027, 1, 1);
+    const ps = payoutsBetween(s, '2026-12-01', '2027-01-31', now);
+    const row = (p: (typeof ps)[number]) => `${p.date} ${p.periodFrom}..${p.periodTo} ${p.gross}`;
+    expect(ps.map(row)).toEqual([
+      `2026-12-05 2026-11-16..2026-11-30 ${15 * 3600}`,
+      `2026-12-20 2026-12-01..2026-12-15 ${15 * 3600}`,
+      `2027-01-05 2026-12-16..2026-12-31 ${16 * 3600}`,
+      `2027-01-20 2027-01-01..2027-01-15 ${15 * 3600}`,
+    ]);
+  });
+  it('выплата с выходного переносится на рабочий день перед ним', () => {
+    const s = state();
+    const ps = payoutsBetween(s, '2026-12-01', '2027-01-31', new Date(2027, 1, 1));
+    expect(ps.map((p) => `${p.scheduled}→${p.date}`)).toEqual([
+      '2026-12-05→2026-12-04', // сб → пт
+      '2026-12-20→2026-12-18', // вс → пт
+      '2027-01-05→2026-12-31', // новогодние каникулы
+      '2027-01-20→2027-01-20',
+    ]);
+  });
+  it('старые настройки по умолчанию (25-го и 10-го) переводятся на 20-е и 5-е', () => {
+    const old = defaultState();
+    old.version = 1;
+    old.settings.payroll.rules = [
+      { id: 'advance', name: 'аванс', day: 25, monthOffset: 0, mode: 'period', from: 1, to: 15, amount: 0 },
+      { id: 'salary', name: 'зарплата', day: 10, monthOffset: -1, mode: 'period', from: 16, to: 31, amount: 0 },
+    ];
+    const migrated = normalizeState(JSON.parse(JSON.stringify(old)));
+    expect(migrated.settings.payroll.rules.map((r) => r.day)).toEqual([20, 5]);
+    // свои настройки в новой версии не трогаем
+    const mine = normalizeState({ ...JSON.parse(JSON.stringify(old)), version: 2 });
+    expect(mine.settings.payroll.rules.map((r) => r.day)).toEqual([25, 10]);
   });
   it('фиксированный аванс + остаток', () => {
     const s = state();

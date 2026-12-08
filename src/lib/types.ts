@@ -117,7 +117,7 @@ export interface Received {
 }
 
 export interface AppState {
-  version: 1;
+  version: number;
   settings: Settings;
   days: Record<DateKey, DayEntry>;
   /** Отметки о полученных выплатах: ключ — `${ruleId}@${scheduledDate}`. */
