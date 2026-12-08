@@ -103,8 +103,14 @@ describe('выплаты', () => {
       `2027-01-20 2027-01-01..2027-01-15 ${15 * 3600}`,
     ]);
   });
-  it('выплата с выходного переносится на рабочий день перед ним', () => {
+  it('по умолчанию выплата показывается ровно в указанное число', () => {
     const s = state();
+    const ps = payoutsBetween(s, '2026-12-01', '2027-01-31', new Date(2027, 1, 1));
+    expect(ps.map((p) => p.date)).toEqual(['2026-12-05', '2026-12-20', '2027-01-05', '2027-01-20']);
+  });
+  it('выплату с выходного можно переносить на рабочий день перед ним', () => {
+    const s = state();
+    s.settings.payroll.weekendShift = 'before';
     const ps = payoutsBetween(s, '2026-12-01', '2027-01-31', new Date(2027, 1, 1));
     expect(ps.map((p) => `${p.scheduled}→${p.date}`)).toEqual([
       '2026-12-05→2026-12-04', // сб → пт
@@ -122,9 +128,13 @@ describe('выплаты', () => {
     ];
     const migrated = normalizeState(JSON.parse(JSON.stringify(old)));
     expect(migrated.settings.payroll.rules.map((r) => r.day)).toEqual([20, 5]);
+    expect(migrated.settings.payroll.weekendShift).toBe('none');
     // свои настройки в новой версии не трогаем
-    const mine = normalizeState({ ...JSON.parse(JSON.stringify(old)), version: 2 });
+    const mine = normalizeState({ ...JSON.parse(JSON.stringify(old)), version: 3 });
     expect(mine.settings.payroll.rules.map((r) => r.day)).toEqual([25, 10]);
+    const chosen = defaultState();
+    chosen.settings.payroll.weekendShift = 'before';
+    expect(normalizeState(JSON.parse(JSON.stringify(chosen))).settings.payroll.weekendShift).toBe('before');
   });
   it('фиксированный аванс + остаток', () => {
     const s = state();

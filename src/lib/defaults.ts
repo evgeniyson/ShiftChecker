@@ -76,7 +76,7 @@ export const PAYROLL_PRESETS: { id: string; name: string; hint: string; rules: (
 ];
 
 /** Версия формата сохранённых данных. */
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
 
 /**
  * В первой версии по умолчанию стояли выплаты 25-го и 10-го. Если пользователь их не менял,
@@ -109,7 +109,7 @@ export function defaultSettings(): Settings {
       kind: 'monthly',
       rules: PAYROLL_PRESETS[0].rules(),
       interval: { everyDays: 7, anchor: key(now.getFullYear(), now.getMonth(), 1), lagDays: 1 },
-      weekendShift: 'before',
+      weekendShift: 'none',
     },
     goal: 0,
     ui: { theme: 'auto', moneyInCells: true, showNet: false, reduceMotion: false },
@@ -141,6 +141,8 @@ export function normalizeState(raw: unknown): AppState {
     payroll: {
       ...d.payroll,
       ...(s.payroll ?? {}),
+      // до версии 3 по умолчанию выплаты с выходных переносились раньше — теперь показываем ровно указанные числа
+      ...((r.version ?? 1) < 3 && s.payroll?.weekendShift === 'before' ? { weekendShift: 'none' as const } : {}),
       rules: Array.isArray(s.payroll?.rules)
         ? (r.version ?? 1) < 2 ? migratePayrollV1(s.payroll!.rules) : s.payroll!.rules
         : d.payroll.rules,

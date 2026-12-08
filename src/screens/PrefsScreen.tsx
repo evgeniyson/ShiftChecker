@@ -191,13 +191,20 @@ function Payroll({ state, today, now }: { state: AppState; today: DateKey; now: 
         )}
 
         <div className="field">
-          <span>если день выплаты выпал на выходной или праздник</span>
+          <span>переносить выплату, если число выпало на выходной или праздник</span>
           <Seg<WeekendShift>
             label="перенос выплаты"
             value={pr.weekendShift}
             onChange={(v) => setPr({ weekendShift: v })}
-            options={[{ v: 'before', l: 'платят раньше' }, { v: 'after', l: 'платят позже' }, { v: 'none', l: 'не переносить' }]}
+            options={[{ v: 'none', l: 'нет' }, { v: 'before', l: 'раньше' }, { v: 'after', l: 'позже' }]}
           />
+          <small className="faint" style={{ fontSize: 13 }}>
+            {pr.weekendShift === 'none'
+              ? 'Выплата всегда показывается ровно в указанное число.'
+              : pr.weekendShift === 'before'
+                ? 'Если число выпало на субботу, воскресенье или праздник — выплата в последний рабочий день перед ним.'
+                : 'Если число выпало на субботу, воскресенье или праздник — выплата в первый рабочий день после него.'}
+          </small>
         </div>
 
         <div className="breakdown">
@@ -257,7 +264,7 @@ function RuleCard({ r, onChange, onRemove }: { r: PayRule; onChange: (p: Partial
       )}
       {r.mode === 'fixed' && <NumField label="сумма до налога" suffix="₽" min={0} value={r.amount} onChange={(v) => onChange({ amount: v ?? 0 })} />}
       <p className="faint" style={{ margin: 0, fontSize: 13 }}>
-        {r.mode === 'period' && `Сумма всех смен с ${r.from} по ${r.to >= 31 ? 'конец' : r.to} число ${r.monthOffset ? 'прошлого' : 'этого'} месяца.`}
+        {r.mode === 'period' && `Сумма всех смен с ${r.from} ${r.to >= 31 ? 'числа до конца' : `по ${r.to} число`} ${r.monthOffset ? 'прошлого' : 'этого'} месяца.`}
         {r.mode === 'fixed' && 'Одна и та же сумма каждый месяц, например фиксированный аванс.'}
         {r.mode === 'remainder' && `Всё, что заработано за ${r.monthOffset ? 'прошлый' : 'этот'} месяц, минус остальные выплаты за него.`}
       </p>

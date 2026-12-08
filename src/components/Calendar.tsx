@@ -164,12 +164,12 @@ export function Calendar({ state, y, m, today, dir, brush, payouts, onOpenDay }:
                   {pays && <i className="pay-mark" aria-hidden="true" />}
                   {e?.note && <i className="note-mark" aria-hidden="true" />}
                   {e && <Chip e={e} state={state} key={chipKey(e)} />}
-                  {settings.ui.moneyInCells && calc && calc.total !== 0 && !pays && (
+                  {settings.ui.moneyInCells && calc && calc.total !== 0 && !(pays && payTotal(pays, showNet) > 0) && (
                     <span className="cell-money">{compact(calc.total)}</span>
                   )}
-                  {pays && (
+                  {pays && payTotal(pays, showNet) > 0 && (
                     <span className="cell-money" style={{ fontWeight: 600 }}>
-                      ₽ {compact(pays.reduce((t, p) => t + (showNet ? p.net : p.gross), 0))}
+                      ₽ {compact(payTotal(pays, showNet))}
                     </span>
                   )}
                 </button>
@@ -196,6 +196,10 @@ export function Calendar({ state, y, m, today, dir, brush, payouts, onOpenDay }:
       </div>
     </div>
   );
+}
+
+function payTotal(pays: Payout[], showNet: boolean) {
+  return pays.reduce((t, p) => t + (showNet ? p.net : p.gross), 0);
 }
 
 function chipKey(e: DayEntry) {
