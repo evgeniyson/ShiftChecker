@@ -186,7 +186,7 @@ export function DotCanvas({
           ctx.strokeStyle = d.paper ? '#0b0b0c' : '#ffffff';
           ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.arc(cx, cy, maxR * (0.9 + ph * 0.9), 0, Math.PI * 2);
+          ctx.arc(cx, cy, maxR * (0.95 + ph * 0.35), 0, Math.PI * 2);
           ctx.stroke();
         }
       }

@@ -1508,6 +1508,7 @@ html[data-sc='paper'] .toggle input:checked + .switch {
 .year-labels {
   display: grid;
   font-size: 13px;
+  line-height: 1;
   color: var(--ink-3);
   align-items: center;
 }
