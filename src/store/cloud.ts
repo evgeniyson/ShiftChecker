@@ -176,7 +176,8 @@ export async function startCloud(): Promise<void> {
         dirty.has('received') || !docs.received?.received ? local.received : docs.received.received;
       const merged = normalizeState({ version: 1, settings, days, received });
       if (JSON.stringify(merged) !== JSON.stringify(local)) store.applyRemote(merged);
-      if (!dirty.size && !inflight.size) setStatus('synced');
+      if (dirty.size) scheduleFlush();
+      else if (!inflight.size) setStatus('synced');
     },
     (e: Any) => {
       clearTimeout(loadTimer);
